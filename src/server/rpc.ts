@@ -1,20 +1,25 @@
 import { AppError } from "@/core/errors";
-import type { AppSupabase } from "./supabase";
+import { pgError, rpcAsService, rpcAsUser } from "./db";
+import type { AuthContext } from "./auth";
 
 export async function rpc<T>(
-  supabase: AppSupabase,
+  auth: AuthContext,
   fn: string,
   args?: Record<string, unknown>,
 ): Promise<T> {
-  const { data, error } = await supabase.rpc(fn as never, (args ?? {}) as never);
-  if (error) {
-    const detail = (error as { details?: string }).details ?? "";
-    throw Object.assign(new Error(error.message), {
-      details: detail,
-      code: error.code,
-    });
+  try {
+    return await rpcAsUser<T>(auth.userId, fn, args ?? {});
+  } catch (error) {
+    throw Object.assign(new Error(pgError(error).message ?? "Database error"), pgError(error));
   }
-  return data as T;
+}
+
+export async function serviceRpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
+  try {
+    return await rpcAsService<T>(fn, args ?? {});
+  } catch (error) {
+    throw Object.assign(new Error(pgError(error).message ?? "Database error"), pgError(error));
+  }
 }
 
 export function requireFound<T>(value: T | null | undefined): T {

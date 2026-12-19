@@ -1,82 +1,113 @@
 import { AppError } from "@/core/errors";
 import type { AuthContext } from "../auth";
+import { queryAsUser } from "../db";
 import { rpc } from "../rpc";
 
 export async function getMe(auth: AuthContext) {
-  const { data: profile } = await auth.supabase
-    .from("profiles")
-    .select("id, display_name")
-    .eq("id", auth.userId)
-    .maybeSingle();
-  const { data: memberships } = await auth.supabase
-    .from("memberships")
-    .select("household_id, role, joined_at, households(id, name)")
-    .eq("user_id", auth.userId);
-  const { data: prefs } = await auth.supabase
-    .from("user_preferences")
-    .select("last_household_id")
-    .eq("user_id", auth.userId)
-    .maybeSingle();
-  const pending = await rpc<unknown[]>(auth.supabase, "pending_invites_for_me");
+  const profiles = await queryAsUser<{ id: string; display_name: string }>(
+    auth.userId,
+    `select id, display_name from public.profiles where id = $1`,
+    [auth.userId],
+  );
+  const memberships = await queryAsUser<{
+    household_id: string;
+    role: string;
+    joined_at: string;
+    households: { id: string; name: string } | null;
+  }>(
+    auth.userId,
+    `select m.household_id, m.role, m.joined_at,
+            json_build_object('id', h.id, 'name', h.name) as households
+     from public.memberships m
+     join public.households h on h.id = m.household_id
+     where m.user_id = $1`,
+    [auth.userId],
+  );
+  const prefs = await queryAsUser<{ last_household_id: string | null }>(
+    auth.userId,
+    `select last_household_id from public.user_preferences where user_id = $1`,
+    [auth.userId],
+  );
+  const pendingRaw = await rpc<unknown>(auth, "pending_invites_for_me");
+  const pending = Array.isArray(pendingRaw) ? pendingRaw : pendingRaw ? [pendingRaw] : [];
   return {
     userId: auth.userId,
     email: auth.email,
-    displayName: profile?.display_name ?? null,
-    lastHouseholdId: prefs?.last_household_id ?? null,
+    displayName: profiles[0]?.display_name ?? null,
+    lastHouseholdId: prefs[0]?.last_household_id ?? null,
     memberships: memberships ?? [],
     pendingInvites: pending ?? [],
   };
 }
 
 export async function createHousehold(auth: AuthContext, name: string) {
-  return rpc(auth.supabase, "create_household", { p_name: name });
+  return rpc(auth, "create_household", { p_name: name });
 }
 
 export async function renameHousehold(auth: AuthContext, householdId: string, name: string) {
-  return rpc(auth.supabase, "rename_household", {
+  return rpc(auth, "rename_household", {
     p_household_id: householdId,
     p_name: name,
   });
 }
 
 export async function setLastHousehold(auth: AuthContext, householdId: string) {
-  await rpc(auth.supabase, "set_last_household", { p_household_id: householdId });
+  await rpc(auth, "set_last_household", { p_household_id: householdId });
 }
 
 export async function getRevision(auth: AuthContext, householdId: string) {
-  const { data, error } = await auth.supabase
-    .from("household_revisions")
-    .select("revision")
-    .eq("household_id", householdId)
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) throw new AppError("not_found", "Not found");
-  return data.revision;
+  const rows = await queryAsUser<{ revision: string | number }>(
+    auth.userId,
+    `select revision from public.household_revisions where household_id = $1`,
+    [householdId],
+  );
+  if (!rows[0]) throw new AppError("not_found", "Not found");
+  return Number(rows[0].revision);
 }
 
 export async function listMembers(auth: AuthContext, householdId: string) {
-  const { data: membership } = await auth.supabase
-    .from("memberships")
-    .select("role")
-    .eq("household_id", householdId)
-    .eq("user_id", auth.userId)
-    .maybeSingle();
-  if (!membership) throw new AppError("not_found", "Not found");
-  const { data, error } = await auth.supabase
-    .from("memberships")
-    .select("user_id, role, joined_at, profiles(display_name)")
-    .eq("household_id", householdId);
-  if (error) throw error;
-  return { role: membership.role, members: data ?? [] };
+  const membership = await queryAsUser<{ role: string }>(
+    auth.userId,
+    `select role from public.memberships where household_id = $1 and user_id = $2`,
+    [householdId, auth.userId],
+  );
+  if (!membership[0]) throw new AppError("not_found", "Not found");
+  const members = await queryAsUser(
+    auth.userId,
+    `select m.user_id, m.role, m.joined_at, json_build_object('display_name', p.display_name) as profiles
+     from public.memberships m
+     join public.profiles p on p.id = m.user_id
+     where m.household_id = $1`,
+    [householdId],
+  );
+  return { role: membership[0].role, members };
 }
 
 export async function removeMember(auth: AuthContext, householdId: string, userId: string) {
-  await rpc(auth.supabase, "remove_member", {
+  await rpc(auth, "remove_member", {
     p_household_id: householdId,
     p_user_id: userId,
   });
 }
 
 export async function leaveHousehold(auth: AuthContext, householdId: string) {
-  await rpc(auth.supabase, "leave_household", { p_household_id: householdId });
+  await rpc(auth, "leave_household", { p_household_id: householdId });
+}
+
+export async function getHouseholdName(auth: AuthContext, householdId: string) {
+  const rows = await queryAsUser<{ name: string }>(
+    auth.userId,
+    `select name from public.households where id = $1`,
+    [householdId],
+  );
+  return rows[0]?.name ?? null;
+}
+
+export async function getMembershipRole(auth: AuthContext, householdId: string) {
+  const rows = await queryAsUser<{ role: string }>(
+    auth.userId,
+    `select role from public.memberships where household_id = $1 and user_id = $2`,
+    [householdId, auth.userId],
+  );
+  return rows[0]?.role ?? null;
 }

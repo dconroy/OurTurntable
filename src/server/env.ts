@@ -4,9 +4,14 @@ const envSchema = z.object({
   APP_ENV: z.enum(["local", "test", "production"]).default("local"),
   APP_URL: z.string().url().default("http://127.0.0.1:3000"),
   ALLOWED_ORIGINS: z.string().default("http://127.0.0.1:3000,http://localhost:3000"),
-  SUPABASE_URL: z.string().url(),
-  SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
-  SUPABASE_SECRET_KEY: z.string().min(1),
+  DATABASE_URL: z.string().min(1),
+  STORAGE_DRIVER: z.enum(["local", "blob"]).default("local"),
+  SMTP_HOST: z.string().default("127.0.0.1"),
+  SMTP_PORT: z.coerce.number().int().positive().default(1025),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  MAIL_FROM: z.string().default("Our Turntable <noreply@ourturntable.com>"),
+  CRON_SECRET: z.string().optional(),
   CATALOG_ADAPTER: z.enum(["fake", "musicbrainz", "disabled"]).default("fake"),
   MUSICBRAINZ_CONTACT: z.string().optional(),
   VISION_ADAPTER: z.enum(["fake", "openai", "disabled"]).default("fake"),
@@ -37,6 +42,18 @@ export function getEnv(): AppEnv {
     }
     if (env.VISION_ADAPTER === "openai" && env.PAID_CALLS_ENABLED && !env.OPENAI_API_KEY) {
       throw new Error("OPENAI_API_KEY is required when paid vision calls are enabled");
+    }
+    if (env.STORAGE_DRIVER !== "blob") {
+      throw new Error("STORAGE_DRIVER must be blob in production");
+    }
+    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+      throw new Error("BLOB_READ_WRITE_TOKEN is required in production");
+    }
+    if (!env.CRON_SECRET) {
+      throw new Error("CRON_SECRET is required in production");
+    }
+    if (!process.env.SMTP_HOST) {
+      throw new Error("SMTP_HOST is required in production");
     }
   }
   cached = env;

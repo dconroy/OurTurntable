@@ -14,30 +14,30 @@
 
 ## Commands
 - pnpm dev | pnpm build | pnpm lint | pnpm typecheck | pnpm test (unit) | pnpm test:int | pnpm test:e2e
-- pnpm db:start | pnpm db:reset | pnpm db:test (pgTAP) | pnpm db:types | pnpm fixtures:load (local only)
+- pnpm db:start | pnpm db:reset | pnpm db:test | pnpm fixtures:load (local only)
 - Run lint, typecheck, unit, db:test, integration and e2e before declaring work done.
 
 ## Stack (pinned; check before upgrading)
-- Node 26 LTS, pnpm 12, Next 16.5.x App Router, React 19.3, TypeScript 6.0.x (not 7: eslint-config-next peer), Tailwind 4 (CSS @theme, no tailwind.config), Supabase CLI 3.7 (devDependency), @supabase/ssr, Base UI, TanStack Query, Zod 4, React Hook Form, Vitest, Playwright.
+- Node 26 LTS, pnpm 12, Next 16.5.x App Router, React 19.3, TypeScript 6.0.x (not 7: eslint-config-next peer), Tailwind 4 (CSS @theme, no tailwind.config), Neon Postgres, Vercel, Base UI, TanStack Query, Zod 4, React Hook Form, Vitest, Playwright.
 - Add a dependency only when it removes real complexity; note it in docs/DECISIONS.md.
 
 ## Architecture rules
-- The browser talks only to Next.js. No Supabase client or keys in the browser.
+- The browser talks only to Next.js. Database credentials stay on the server.
 - All mutations go through /api/v1 route handlers. No Server Actions.
 - Route handlers are thin: authenticate (cookie or Bearer via server/auth.ts) -> Zod parse -> service -> JSON envelope.
-- Business logic lives in src/server/services and src/core. src/core is pure TS (no React/Next/Supabase).
+- Business logic lives in src/server/services and src/core. src/core is pure TS (no React/Next).
 - Code the worker imports must not import "server-only" or next/*.
 - Error envelope: { error: { code, message, retryable } } with 401/403/404/409/422/429.
 - Cookie-authenticated mutations must pass the Origin check.
 - Household id lives in the URL (/h/[hid]); TanStack Query keys always start with ['household', hid].
 
 ## Database rules
-- Schema changes only via new SQL files in supabase/migrations; never edit an applied migration. Regenerate types (pnpm db:types) and commit them with the migration.
+- Schema changes only via new SQL files in db/migrations; never edit an applied migration.
 - Every household-owned table: household_id not null, unique (household_id, id), composite FKs to parents, RLS enabled, SELECT policy via private.my_household_ids(), no insert/update/delete grants to anon or authenticated.
-- Every write is a public.* RPC: SECURITY DEFINER, set search_path = '', identity only from auth.uid(), membership/role check first, revoke execute from public/anon.
+- Every write is a public.* RPC: SECURITY DEFINER, set search_path = '', identity only from private.current_user_id(), membership/role check first, revoke execute from public/anon.
 - Optimistic concurrency via version columns; idempotency via creation_key / capture_uuid.
 - Never put household membership or role in JWT claims.
-- Every new table or RPC ships with pgTAP tests covering outsider, member, owner and removed-member access.
+- Every new table or RPC ships with SQL privilege tests and integration coverage for outsider, member, owner and removed-member access.
 - Enrichment never mutates existing releases; manual edits are copy-on-write.
 
 ## Security and privacy
@@ -55,6 +55,6 @@
 - Album artwork is the hero; missing art uses the deterministic typographic sleeve.
 
 ## Testing
-- Unit tests colocated (*.test.ts). Integration tests use real local Supabase sessions, never the secret key for the code under test.
+- Unit tests colocated (*.test.ts). Integration tests use a real local Postgres database and the application session model.
 - E2E uses separate browser contexts for each member and an outsider; projects for desktop, WebKit 390px and Chromium 320px.
 - Fictional fixtures only (e.g. The Buoys, "Night Ferry").

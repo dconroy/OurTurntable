@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { AppError } from "@/core/errors";
 import { assertOrigin, jsonError, jsonOk, parseOrThrow, readJson } from "@/server/http";
-import { createUserClient } from "@/server/supabase";
+import { confirmEmail, confirmRecovery } from "@/server/accounts";
+import { setSessionCookie } from "@/server/session";
 
 const schema = z.object({
   tokenHash: z.string().min(10),
@@ -12,12 +12,9 @@ export async function POST(request: Request) {
   try {
     assertOrigin(request, null);
     const body = parseOrThrow(schema, await readJson(request));
-    const supabase = await createUserClient();
-    const { error } = await supabase.auth.verifyOtp({
-      token_hash: body.tokenHash,
-      type: body.type,
-    });
-    if (error) throw new AppError("invalid_input", "This link is invalid or has expired");
+    const token =
+      body.type === "recovery" ? await confirmRecovery(body.tokenHash) : await confirmEmail(body.tokenHash);
+    await setSessionCookie(token);
     return jsonOk({ ok: true });
   } catch (error) {
     return jsonError(error);

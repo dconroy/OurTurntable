@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getOptionalAuth } from "@/server/auth";
+import { getMembershipRole } from "@/server/services/account";
 import { Wordmark } from "@/ui/Wordmark";
 import { features } from "@/core/features";
 
@@ -14,13 +15,8 @@ export default async function HouseholdLayout({
   const auth = await getOptionalAuth();
   if (!auth) redirect("/sign-in");
   const { hid } = await params;
-  const { data } = await auth.supabase
-    .from("memberships")
-    .select("role")
-    .eq("household_id", hid)
-    .eq("user_id", auth.userId)
-    .maybeSingle();
-  if (!data) redirect("/households");
+  const role = await getMembershipRole(auth, hid);
+  if (!role) redirect("/households");
 
   const items = [
     { href: `/h/${hid}`, label: "Library" },

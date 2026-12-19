@@ -2,6 +2,7 @@ import { AppError } from "@/core/errors";
 import type { z } from "zod";
 import type { addCopySchema, editCopySchema } from "@/core/contracts";
 import type { AuthContext } from "../auth";
+import { queryAsUser } from "../db";
 import { rpc } from "../rpc";
 
 export async function searchLibrary(
@@ -11,7 +12,7 @@ export async function searchLibrary(
   sort: string,
   offset = 0,
 ) {
-  return rpc(auth.supabase, "search_library", {
+  return rpc(auth, "search_library", {
     p_household_id: householdId,
     p_query: query,
     p_sort: sort,
@@ -21,37 +22,34 @@ export async function searchLibrary(
 }
 
 export async function getAlbum(auth: AuthContext, householdId: string, albumId: string) {
-  const { data: album, error } = await auth.supabase
-    .from("albums")
-    .select("*")
-    .eq("household_id", householdId)
-    .eq("id", albumId)
-    .maybeSingle();
-  if (error) throw error;
+  const albums = await queryAsUser(
+    auth.userId,
+    `select * from public.albums where household_id = $1 and id = $2`,
+    [householdId, albumId],
+  );
+  const album = albums[0];
   if (!album) throw new AppError("not_found", "Not found");
 
-  const { data: copies } = await auth.supabase
-    .from("copies")
-    .select("*")
-    .eq("household_id", householdId)
-    .eq("album_id", albumId)
-    .order("created_at");
-  const { data: releases } = await auth.supabase
-    .from("releases")
-    .select("*")
-    .eq("household_id", householdId)
-    .eq("album_id", albumId);
-  const releaseIds = (releases ?? []).map((r) => r.id);
-  const { data: tracks } = releaseIds.length
-    ? await auth.supabase
-        .from("tracks")
-        .select("*")
-        .in("release_id", releaseIds)
-        .order("disc_number")
-        .order("ordinal")
-    : { data: [] };
+  const copies = await queryAsUser(
+    auth.userId,
+    `select * from public.copies where household_id = $1 and album_id = $2 order by created_at`,
+    [householdId, albumId],
+  );
+  const releases = await queryAsUser<{ id: string }>(
+    auth.userId,
+    `select * from public.releases where household_id = $1 and album_id = $2`,
+    [householdId, albumId],
+  );
+  const releaseIds = releases.map((r) => r.id);
+  const tracks = releaseIds.length
+    ? await queryAsUser(
+        auth.userId,
+        `select * from public.tracks where release_id = any($1::uuid[]) order by disc_number, ordinal`,
+        [releaseIds],
+      )
+    : [];
 
-  return { album, copies: copies ?? [], releases: releases ?? [], tracks: tracks ?? [] };
+  return { album, copies, releases, tracks };
 }
 
 export async function addCopy(
@@ -59,7 +57,7 @@ export async function addCopy(
   householdId: string,
   input: z.infer<typeof addCopySchema>,
 ) {
-  const result = await rpc<Record<string, unknown>>(auth.supabase, "add_copy", {
+  const result = await rpc<Record<string, unknown>>(auth, "add_copy", {
     p_household_id: householdId,
     p_creation_key: input.creationKey,
     p_artist_kind: input.artistKind,
@@ -88,7 +86,7 @@ export async function editCopy(
   copyId: string,
   input: z.infer<typeof editCopySchema>,
 ) {
-  return rpc(auth.supabase, "edit_copy", {
+  return rpc(auth, "edit_copy", {
     p_copy_id: copyId,
     p_expected_version: input.expectedVersion,
     p_location: input.location ?? null,
@@ -99,14 +97,14 @@ export async function editCopy(
 }
 
 export async function archiveCopy(auth: AuthContext, copyId: string, expectedVersion: number) {
-  return rpc(auth.supabase, "archive_copy", {
+  return rpc(auth, "archive_copy", {
     p_copy_id: copyId,
     p_expected_version: expectedVersion,
   });
 }
 
 export async function restoreCopy(auth: AuthContext, copyId: string, expectedVersion: number) {
-  return rpc(auth.supabase, "restore_copy", {
+  return rpc(auth, "restore_copy", {
     p_copy_id: copyId,
     p_expected_version: expectedVersion,
   });
@@ -118,7 +116,7 @@ export async function changeMatch(
   expectedVersion: number,
   confirmedReleaseId: string | null,
 ) {
-  return rpc(auth.supabase, "change_copy_match", {
+  return rpc(auth, "change_copy_match", {
     p_copy_id: copyId,
     p_expected_version: expectedVersion,
     p_confirmed_release_id: confirmedReleaseId,
@@ -131,7 +129,7 @@ export async function replaceTracks(
   expectedVersion: number,
   tracks: unknown,
 ) {
-  return rpc(auth.supabase, "replace_release_tracks", {
+  return rpc(auth, "replace_release_tracks", {
     p_release_id: releaseId,
     p_expected_version: expectedVersion,
     p_tracks: tracks,
@@ -139,33 +137,33 @@ export async function replaceTracks(
 }
 
 export async function listArchived(auth: AuthContext, householdId: string) {
-  const { data: membership } = await auth.supabase
-    .from("memberships")
-    .select("role")
-    .eq("household_id", householdId)
-    .eq("user_id", auth.userId)
-    .maybeSingle();
-  if (!membership) throw new AppError("not_found", "Not found");
-  const { data, error } = await auth.supabase
-    .from("copies")
-    .select("*, albums(title, artist_credit, artist_kind)")
-    .eq("household_id", householdId)
-    .not("archived_at", "is", null)
-    .order("archived_at", { ascending: false });
-  if (error) throw error;
-  return data ?? [];
+  const membership = await queryAsUser(
+    auth.userId,
+    `select role from public.memberships where household_id = $1 and user_id = $2`,
+    [householdId, auth.userId],
+  );
+  if (!membership[0]) throw new AppError("not_found", "Not found");
+  return queryAsUser(
+    auth.userId,
+    `select c.*, json_build_object('title', a.title, 'artist_credit', a.artist_credit, 'artist_kind', a.artist_kind) as albums
+     from public.copies c
+     join public.albums a on a.id = c.album_id
+     where c.household_id = $1 and c.archived_at is not null
+     order by c.archived_at desc`,
+    [householdId],
+  );
 }
 
 export async function recentLocations(auth: AuthContext, householdId: string) {
-  const { data, error } = await auth.supabase
-    .from("copies")
-    .select("location")
-    .eq("household_id", householdId)
-    .not("location", "is", null)
-    .order("updated_at", { ascending: false })
-    .limit(20);
-  if (error) throw error;
-  return [...new Set((data ?? []).map((r) => r.location).filter(Boolean))];
+  const rows = await queryAsUser<{ location: string | null }>(
+    auth.userId,
+    `select location from public.copies
+     where household_id = $1 and location is not null
+     order by updated_at desc
+     limit 20`,
+    [householdId],
+  );
+  return [...new Set(rows.map((r) => r.location).filter(Boolean))];
 }
 
 export async function setFavorite(
@@ -174,7 +172,7 @@ export async function setFavorite(
   albumId: string,
   favorite: boolean,
 ) {
-  await rpc(auth.supabase, "set_favorite", {
+  await rpc(auth, "set_favorite", {
     p_household_id: householdId,
     p_album_id: albumId,
     p_favorite: favorite,
@@ -182,13 +180,12 @@ export async function setFavorite(
 }
 
 export async function listFavorites(auth: AuthContext, householdId: string) {
-  const { data, error } = await auth.supabase
-    .from("favorites")
-    .select("album_id")
-    .eq("household_id", householdId)
-    .eq("user_id", auth.userId);
-  if (error) throw error;
-  return (data ?? []).map((r) => r.album_id);
+  const rows = await queryAsUser<{ album_id: string }>(
+    auth.userId,
+    `select album_id from public.favorites where household_id = $1 and user_id = $2`,
+    [householdId, auth.userId],
+  );
+  return rows.map((r) => r.album_id);
 }
 
 export async function attachCatalogRelease(
@@ -204,7 +201,7 @@ export async function attachCatalogRelease(
     artworkRef?: string | null;
   },
 ) {
-  return rpc(auth.supabase, "attach_catalog_release", {
+  return rpc(auth, "attach_catalog_release", {
     p_household_id: householdId,
     p_album_id: albumId,
     p_provider_release_id: release.releaseId,
@@ -223,4 +220,21 @@ export async function randomAlbum(auth: AuthContext, householdId: string) {
   const albums = result.albums ?? [];
   if (!albums.length) return null;
   return albums[Math.floor(Math.random() * albums.length)] ?? null;
+}
+
+export async function getCopyHousehold(auth: AuthContext, copyId: string) {
+  const rows = await queryAsUser<{ household_id: string }>(
+    auth.userId,
+    `select household_id from public.copies where id = $1`,
+    [copyId],
+  );
+  return rows[0] ?? null;
+}
+
+export async function listReleaseTracks(auth: AuthContext, releaseId: string) {
+  return queryAsUser(
+    auth.userId,
+    `select * from public.tracks where release_id = $1 order by disc_number, ordinal`,
+    [releaseId],
+  );
 }

@@ -9,7 +9,6 @@ A mobile-first shared library for a household's physical vinyl records.
 - Node 26 LTS
 - pnpm 12
 - Docker
-- Supabase CLI 3.7 (installed as a project dependency)
 
 ## Local setup
 
@@ -17,19 +16,14 @@ A mobile-first shared library for a household's physical vinyl records.
 cp .env.example .env.local
 pnpm install
 pnpm db:start
-pnpm exec supabase status
-```
-
-Copy the local publishable and secret keys into `.env.local`, then:
-
-```bash
-pnpm db:reset
 pnpm dev
 ```
 
 Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Confirmation and reset emails appear in Mailpit at [http://127.0.0.1:54324](http://127.0.0.1:54324).
 
 Reset and fixture commands refuse to run against a non-local database.
+
+Hosted Postgres is Neon. The web app is deployed on Vercel from the `main` branch. See `docs/OPERATIONS.md`.
 
 ## Two-browser testing
 

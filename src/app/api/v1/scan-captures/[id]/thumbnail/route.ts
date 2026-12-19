@@ -8,7 +8,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const { id } = await context.params;
     const auth = await getAuthContext(request);
     const bytes = await readThumbnail(auth, id);
-    return new NextResponse(bytes, {
+    return new NextResponse(new Uint8Array(bytes), {
       headers: {
         "Content-Type": "image/jpeg",
         "Cache-Control": "private, no-store",

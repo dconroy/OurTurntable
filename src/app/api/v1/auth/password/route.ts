@@ -1,15 +1,14 @@
 import { resetPasswordSchema } from "@/core/contracts";
 import { assertOrigin, jsonError, jsonOk, parseOrThrow, readJson } from "@/server/http";
-import { createUserClient } from "@/server/supabase";
-import { AppError } from "@/core/errors";
+import { getAuthContext } from "@/server/auth";
+import { updatePassword } from "@/server/accounts";
 
 export async function POST(request: Request) {
   try {
-    assertOrigin(request, null);
+    const auth = await getAuthContext(request);
+    assertOrigin(request, auth);
     const body = parseOrThrow(resetPasswordSchema, await readJson(request));
-    const supabase = await createUserClient();
-    const { error } = await supabase.auth.updateUser({ password: body.password });
-    if (error) throw new AppError("invalid_input", "Could not update the password");
+    await updatePassword(auth.userId, body.password);
     return jsonOk({ ok: true });
   } catch (error) {
     return jsonError(error);

@@ -1,42 +1,27 @@
 import { AppError } from "@/core/errors";
-import { createBearerClient, createUserClient, type AppSupabase } from "./supabase";
+import { readRequestSessionToken, readSessionUser } from "./session";
 
 export type AuthContext = {
   userId: string;
   email: string | null;
-  supabase: AppSupabase;
   via: "cookie" | "bearer";
 };
 
 export async function getAuthContext(request?: Request): Promise<AuthContext> {
   const header = request?.headers.get("authorization");
-  if (header?.toLowerCase().startsWith("bearer ")) {
-    const token = header.slice(7).trim();
-    const supabase = createBearerClient(token);
-    const { data, error } = await supabase.auth.getClaims(token);
-    const sub = data?.claims?.sub;
-    if (error || !sub) {
-      throw new AppError("unauthenticated", "Sign in required");
-    }
-    return {
-      userId: sub,
-      email: typeof data.claims.email === "string" ? data.claims.email : null,
-      supabase,
-      via: "bearer",
-    };
-  }
-
-  const supabase = await createUserClient();
-  const { data, error } = await supabase.auth.getClaims();
-  const sub = data?.claims?.sub;
-  if (error || !sub) {
+  const via = header?.toLowerCase().startsWith("bearer ") ? "bearer" : "cookie";
+  const token = await readRequestSessionToken(request);
+  const session = await readSessionUser(token);
+  if (!session) {
     throw new AppError("unauthenticated", "Sign in required");
   }
+  if (!session.emailVerifiedAt) {
+    throw new AppError("email_unverified", "Confirm your email before continuing");
+  }
   return {
-    userId: sub,
-    email: typeof data.claims.email === "string" ? data.claims.email : null,
-    supabase,
-    via: "cookie",
+    userId: session.userId,
+    email: session.email,
+    via,
   };
 }
 
@@ -44,7 +29,9 @@ export async function getOptionalAuth(request?: Request): Promise<AuthContext | 
   try {
     return await getAuthContext(request);
   } catch (error) {
-    if (error instanceof AppError && error.code === "unauthenticated") return null;
+    if (error instanceof AppError && (error.code === "unauthenticated" || error.code === "email_unverified")) {
+      return null;
+    }
     throw error;
   }
 }

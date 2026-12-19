@@ -39,8 +39,8 @@ export function jsonError(error: unknown): NextResponse {
 export function toAppError(error: unknown): AppError {
   if (isAppError(error)) return error;
   if (error && typeof error === "object") {
-    const maybe = error as { message?: string; details?: string; code?: string; hint?: string };
-    const detail = maybe.details || maybe.hint || "";
+    const maybe = error as { message?: string; details?: string; detail?: string; code?: string; hint?: string };
+    const detail = maybe.details || maybe.detail || maybe.hint || "";
     const mapped = PG_CODE_MAP[detail] ?? PG_CODE_MAP[maybe.message ?? ""];
     if (mapped) {
       return new AppError(mapped, safeMessage(mapped, maybe.message));

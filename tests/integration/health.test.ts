@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { queryAsService } from "../../src/server/db";
 
-describe("local supabase", () => {
-  it("responds on the local API port", async () => {
-    const response = await fetch("http://127.0.0.1:54321/auth/v1/health");
-    expect(response.ok).toBe(true);
+describe("local database", () => {
+  it("answers a simple query", async () => {
+    const rows = await queryAsService<{ ok: number }>("select 1 as ok");
+    expect(rows[0]?.ok).toBe(1);
   });
 });

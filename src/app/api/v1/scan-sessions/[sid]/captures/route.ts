@@ -1,8 +1,10 @@
+import { after } from "next/server";
 import { AppError } from "@/core/errors";
 import { jsonError, jsonOk } from "@/server/http";
 import { getAuthContext } from "@/server/auth";
 import { assertOrigin } from "@/server/http";
 import { uploadCapture } from "@/server/services/scans";
+import { processAvailableJobs } from "@/server/jobs";
 
 export async function POST(request: Request, context: { params: Promise<{ sid: string }> }) {
   try {
@@ -24,6 +26,7 @@ export async function POST(request: Request, context: { params: Promise<{ sid: s
       buffer,
       typeof hash === "string" ? hash : null,
     );
+    after(() => processAvailableJobs());
     return jsonOk(result, 201);
   } catch (error) {
     return jsonError(error);

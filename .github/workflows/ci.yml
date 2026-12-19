@@ -24,6 +24,20 @@ jobs:
 
   db:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ourturntable
+          POSTGRES_PASSWORD: ourturntable
+          POSTGRES_DB: ourturntable
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U ourturntable -d ourturntable"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -33,27 +47,36 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 3.7.0
       - run: pnpm install --frozen-lockfile
-      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector
-      - run: supabase db reset
-      - run: supabase test db
-      - run: pnpm db:types
-      - run: git diff --exit-code src/types/database.ts
-      - run: |
-          eval "$(supabase status -o env)"
-          echo "SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY" >> "$GITHUB_ENV"
-          echo "SUPABASE_SECRET_KEY=$SECRET_KEY" >> "$GITHUB_ENV"
-          echo "SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+      - run: pnpm db:reset
+        env:
+          DATABASE_URL: postgres://ourturntable:ourturntable@127.0.0.1:54329/ourturntable
+      - run: pnpm db:test
+        env:
+          DATABASE_URL: postgres://ourturntable:ourturntable@127.0.0.1:54329/ourturntable
       - run: pnpm test:int
         env:
           APP_ENV: test
           APP_URL: http://127.0.0.1:3000
+          DATABASE_URL: postgres://ourturntable:ourturntable@127.0.0.1:54329/ourturntable
+          STORAGE_DRIVER: local
 
   e2e:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ourturntable
+          POSTGRES_PASSWORD: ourturntable
+          POSTGRES_DB: ourturntable
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U ourturntable -d ourturntable"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -63,23 +86,18 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 3.7.0
       - run: pnpm install --frozen-lockfile
-      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector
-      - run: supabase db reset
+      - run: pnpm db:reset
+        env:
+          DATABASE_URL: postgres://ourturntable:ourturntable@127.0.0.1:54329/ourturntable
       - run: pnpm exec playwright install --with-deps chromium webkit
-      - run: |
-          eval "$(supabase status -o env)"
-          echo "SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY" >> "$GITHUB_ENV"
-          echo "SUPABASE_SECRET_KEY=$SECRET_KEY" >> "$GITHUB_ENV"
-          echo "SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
       - run: pnpm build
         env:
           APP_ENV: test
           APP_URL: http://127.0.0.1:3000
           ALLOWED_ORIGINS: http://127.0.0.1:3000
+          DATABASE_URL: postgres://ourturntable:ourturntable@127.0.0.1:54329/ourturntable
+          STORAGE_DRIVER: local
           CATALOG_ADAPTER: fake
           VISION_ADAPTER: fake
           PAID_CALLS_ENABLED: "false"
@@ -88,5 +106,7 @@ jobs:
           APP_ENV: test
           APP_URL: http://127.0.0.1:3000
           ALLOWED_ORIGINS: http://127.0.0.1:3000
+          DATABASE_URL: postgres://ourturntable:ourturntable@127.0.0.1:54329/ourturntable
+          STORAGE_DRIVER: local
           CATALOG_ADAPTER: fake
           VISION_ADAPTER: fake

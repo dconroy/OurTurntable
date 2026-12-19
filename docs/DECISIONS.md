@@ -1,5 +1,8 @@
 # Decisions
 
+## Hosted stack is Vercel and Neon
+The app no longer uses Supabase. Vercel hosts the Next.js app. Neon hosts Postgres. Accounts, sessions, and email tokens live in the application database. Private scan images use local files in development and a private Vercel Blob store in production. Background jobs run after the request and through a secret-protected cron route. This replaces the PRD's Supabase Auth, Storage, hosted Postgres, and Render worker recommendation because the operator wants Vercel and Neon.
+
 ## Product name is Our Turntable
 The project was renamed from On Rotation to Our Turntable. Customer-facing titles, invitations, email and the wordmark use "Our Turntable". The public domain is ourturntable.com. Spec filenames such as `ON_ROTATION_PRD.md` stay as they are so existing references keep working.
 

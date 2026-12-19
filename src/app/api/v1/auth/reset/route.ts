@@ -1,16 +1,12 @@
 import { resetRequestSchema } from "@/core/contracts";
 import { assertOrigin, jsonError, jsonOk, parseOrThrow, readJson } from "@/server/http";
-import { createUserClient } from "@/server/supabase";
-import { getEnv } from "@/server/env";
+import { requestPasswordReset } from "@/server/accounts";
 
 export async function POST(request: Request) {
   try {
     assertOrigin(request, null);
     const body = parseOrThrow(resetRequestSchema, await readJson(request));
-    const supabase = await createUserClient();
-    await supabase.auth.resetPasswordForEmail(body.email, {
-      redirectTo: `${getEnv().APP_URL}/auth/confirm`,
-    });
+    await requestPasswordReset(body.email);
     return jsonOk({ ok: true });
   } catch (error) {
     return jsonError(error);

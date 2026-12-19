@@ -10,7 +10,11 @@ import { api } from "@/client/api";
 type Me = {
   displayName: string | null;
   lastHouseholdId: string | null;
-  memberships: Array<{ household_id: string; role: string; households: { id: string; name: string } | null }>;
+  memberships: Array<{
+    household_id: string;
+    role: string;
+    households: { id: string; name: string; albumCount: number } | null;
+  }>;
   pendingInvites: Array<{ invitation_id: string; household_name: string }>;
 };
 
@@ -59,47 +63,78 @@ export function HouseholdPicker({ me }: { me: Me }) {
         {me.memberships.map((m) => (
           <li key={m.household_id}>
             <button
-              className="flex min-h-11 w-full items-center justify-between rounded-[10px] border border-divider px-3"
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border border-divider bg-surface p-5 text-left hover:border-rust"
               onClick={async () => {
-                await api(`/api/v1/households/${m.household_id}`, { method: "POST" });
-                router.push(`/h/${m.household_id}`);
+                try {
+                  await api(`/api/v1/households/${m.household_id}`, { method: "POST" });
+                  router.push(`/h/${m.household_id}`);
+                } catch {
+                  setError("Could not open the household. Please try again.");
+                }
               }}
             >
-              <span>{m.households?.name ?? "Household"}</span>
-              <span className="text-muted">{m.role}</span>
+              <span className="min-w-0">
+                <span className="block font-display text-2xl wrap-anywhere">
+                  {m.households?.name ?? "Household"}
+                </span>
+                <span className="text-sm text-muted">
+                  {m.households &&
+                    `${m.households.albumCount} ${m.households.albumCount === 1 ? "album" : "albums"} · `}
+                  {m.role}
+                </span>
+              </span>
+              <span aria-hidden="true" className="text-2xl text-rust">
+                →
+              </span>
             </button>
           </li>
         ))}
       </ul>
-      <form
-        className="mt-8 space-y-4"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          setPending(true);
-          setError(null);
-          const form = new FormData(event.currentTarget);
-          try {
-            const household = await api<{ id: string }>("/api/v1/households", {
-              method: "POST",
-              body: JSON.stringify({ name: form.get("name") }),
-            });
-            router.push(`/h/${household.id}/add`);
-          } catch {
-            setError("Could not create the household");
-            setPending(false);
-          }
-        }}
+      <details
+        open={!me.memberships.length}
+        className="mt-8 border-t border-divider pt-4"
       >
-        <Field
-          label="Name your library"
-          name="name"
-          defaultValue={me.displayName ? `${me.displayName}'s records` : "Our records"}
-          required
-        />
-        <Button type="submit" disabled={pending} className="w-full">
-          {pending ? "Creating…" : "Create household"}
-        </Button>
-      </form>
+        <summary className="min-h-11 cursor-pointer py-2 text-rust">
+          {me.memberships.length
+            ? "Create another household"
+            : "Create your first household"}
+        </summary>
+        <form
+          className="mt-4 space-y-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setPending(true);
+            setError(null);
+            const form = new FormData(event.currentTarget);
+            try {
+              const household = await api<{ id: string }>("/api/v1/households", {
+                method: "POST",
+                body: JSON.stringify({ name: form.get("name") }),
+              });
+              router.push(`/h/${household.id}/add`);
+            } catch {
+              setError("Could not create the household");
+              setPending(false);
+            }
+          }}
+        >
+          <Field
+            label="Name your library"
+            name="name"
+            defaultValue={
+              me.memberships.length
+                ? ""
+                : me.displayName
+                  ? `${me.displayName}'s records`
+                  : "Our records"
+            }
+            required
+          />
+          <Button type="submit" disabled={pending} className="w-full">
+            {pending ? "Creating…" : "Create household"}
+          </Button>
+        </form>
+      </details>
     </main>
   );
 }

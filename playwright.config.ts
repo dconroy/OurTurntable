@@ -10,6 +10,7 @@ export default defineConfig({
   },
   webServer: {
     command: "pnpm start",
+    env: { CATALOG_ADAPTER: "fake", VISION_ADAPTER: "fake", PAID_CALLS_ENABLED: "false" },
     url: "http://127.0.0.1:3000",
     reuseExistingServer: true,
     timeout: 120000,

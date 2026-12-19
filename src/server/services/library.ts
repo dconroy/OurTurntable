@@ -4,6 +4,27 @@ import type { addCopySchema, editCopySchema } from "@/core/contracts";
 import type { AuthContext } from "../auth";
 import { queryAsUser } from "../db";
 import { rpc } from "../rpc";
+import { getCatalogAdapter } from "../adapters/catalog";
+import { albumReference } from "../adapters/catalog/reference";
+
+export async function fillMissingCover(auth: AuthContext, householdId: string, albumId: string) {
+  const [album] = await queryAsUser<{
+    version: number; title: string; artist_credit: string; release_group_id: null;
+  }>(auth.userId, `select version, title, artist_credit, release_group_id from public.albums
+     where household_id = $1 and id = $2 and artwork_ref is null
+       and artist_credit is not null and release_group_id is null`, [householdId, albumId]);
+  if (!album) return;
+  const matches = await getCatalogAdapter().search(album.title);
+  const reference = albumReference(album, matches);
+  if (reference?.artworkRef && reference.releaseGroupId) {
+    await rpc(auth, "fill_album_cover", {
+      p_household_id: householdId,
+      p_album_id: albumId,
+      p_version: album.version,
+      p_group_id: reference.releaseGroupId,
+    });
+  }
+}
 
 export async function searchLibrary(
   auth: AuthContext,

@@ -10,7 +10,8 @@ export function Wordmark({ compact = false }: { compact?: boolean }) {
         <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" strokeWidth="1.2" />
         <circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" strokeWidth="1" />
         <circle cx="16" cy="16" r="6.2" fill="none" stroke="currentColor" strokeWidth="0.9" />
-        <circle cx="16" cy="16" r="2.4" fill="#963D23" />
+        <circle cx="16" cy="16" r="4" fill="var(--rust)" />
+        <circle cx="16" cy="16" r="1" fill="var(--bg)" />
       </svg>
       <span className={`font-display tracking-tight ${compact ? "text-xl" : "text-2xl"}`}>
         Our Turntable

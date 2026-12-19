@@ -1,7 +1,10 @@
+import { z } from "zod";
 import { getEnv } from "@/server/env";
 import type { CatalogAdapter, CatalogRelease } from "./types";
 
 const BASE = "https://musicbrainz.org/ws/2";
+// Older MusicBrainz identifiers include UUIDv3, not just UUIDv4.
+const mbid = z.uuid().transform((id) => id.toLowerCase());
 
 async function mbFetch(path: string): Promise<unknown> {
   const env = getEnv();
@@ -46,9 +49,14 @@ function mapRelease(raw: Record<string, unknown>): CatalogRelease {
     });
   });
   const yearText = typeof raw.date === "string" ? raw.date.slice(0, 4) : "";
+  const group = mbid.safeParse((raw["release-group"] as { id?: unknown } | null)?.id);
+  const releaseGroupId = group.data ?? null;
   return {
     provider: "musicbrainz",
-    releaseGroupId: String((raw["release-group"] as { id?: string } | undefined)?.id ?? raw.id),
+    releaseGroupId,
+    artworkRef: releaseGroupId
+      ? `https://coverartarchive.org/release-group/${releaseGroupId}/front-500`
+      : null,
     releaseId: String(raw.id),
     title: String(raw.title ?? "Untitled"),
     artist: artistCredit,
@@ -80,6 +88,7 @@ export const musicbrainzCatalog: CatalogAdapter = {
     return (json.releases ?? []).map(mapRelease);
   },
   async lookupRelease(releaseId: string) {
+    if (!mbid.safeParse(releaseId).success) return null;
     const json = (await mbFetch(
       `/release/${releaseId}?inc=recordings+media+artist-credits+labels+release-groups&fmt=json`,
     )) as Record<string, unknown>;

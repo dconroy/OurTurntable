@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/client/api";
 import { Button } from "@/ui/Button";
 import { Field } from "@/ui/Field";
+import { Sleeve } from "@/ui/Sleeve";
 
 type Result = {
   title: string;
   artist: string;
   year: number | null;
-  releaseGroupId: string;
+  releaseGroupId: string | null;
+  artworkRef: string | null;
   releaseId: string;
   barcode: string | null;
   catalogNumber: string | null;
@@ -62,11 +64,15 @@ export function CatalogSearch({ householdId }: { householdId: string }) {
       }
     } catch (err) {
       if (err instanceof ApiError && err.code === "duplicate") {
-        setError("This looks like a record already on your shelf. Add it from the manual form to choose a duplicate action, or pick a different edition.");
+        setError(
+          "This looks like a record already on your shelf. Add it from the manual form to choose a duplicate action, or pick a different edition.",
+        );
       } else if (err instanceof ApiError && err.code === "adapter_unavailable") {
         setError("Catalog lookup is unavailable. You can still add a record by hand.");
       } else {
-        setError(err instanceof ApiError ? err.message : "Could not add that catalog record");
+        setError(
+          err instanceof ApiError ? err.message : "Could not add that catalog record",
+        );
       }
     } finally {
       setPendingId(null);
@@ -102,19 +108,32 @@ export function CatalogSearch({ householdId }: { householdId: string }) {
       {error ? <p role="alert">{error}</p> : null}
       <ul className="space-y-2">
         {results.map((item) => (
-          <li key={item.releaseId} className="rounded-[10px] border border-divider p-3">
-            <p>
-              {item.title} • {item.artist}
-              {item.year ? ` • ${item.year}` : ""}
-            </p>
-            {item.catalogNumber ? <p className="text-muted">{item.catalogNumber}</p> : null}
-            <Button
-              className="mt-2"
-              disabled={pendingId === item.releaseId}
-              onClick={() => void add(item)}
-            >
-              {pendingId === item.releaseId ? "Saving…" : "Add this edition"}
-            </Button>
+          <li
+            key={item.releaseId}
+            className="grid grid-cols-[30%_1fr] items-start gap-4 border-t border-divider py-4"
+          >
+            <Sleeve
+              title={item.title}
+              artist={item.artist}
+              artworkUrl={item.artworkRef}
+            />
+            <div className="min-w-0 wrap-anywhere">
+              <p className="font-display text-xl">{item.title}</p>
+              <p className="text-sm text-muted">
+                {item.artist}
+                {item.year ? ` · ${item.year}` : ""}
+              </p>
+              {item.catalogNumber ? (
+                <p className="text-muted">{item.catalogNumber}</p>
+              ) : null}
+              <Button
+                className="mt-2"
+                disabled={pendingId === item.releaseId}
+                onClick={() => void add(item)}
+              >
+                {pendingId === item.releaseId ? "Saving…" : "Add this edition"}
+              </Button>
+            </div>
           </li>
         ))}
       </ul>

@@ -20,6 +20,7 @@ export async function POST(
       barcode: release.barcode,
       catalogNumber: release.catalogNumber,
       tracks: release.tracks,
+      artworkRef: release.artworkRef,
     });
   });
 }

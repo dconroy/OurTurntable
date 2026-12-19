@@ -2,6 +2,7 @@ import { queryAsService } from "./db";
 import { serviceRpc } from "./rpc";
 import { getVisionAdapter } from "./adapters/vision";
 import { getCatalogAdapter } from "./adapters/catalog";
+import { albumReference } from "./adapters/catalog/reference";
 import { logEvent } from "./log";
 import { deleteObjects, getObject } from "./storage";
 
@@ -96,14 +97,14 @@ async function enrich(job: ClaimedJob) {
   );
   const copy = copies[0];
   if (!copy) return;
-  const albums = await queryAsService<{ artist_credit: string | null; title: string }>(
+  const albums = await queryAsService<{ artist_credit: string | null; title: string; release_group_id: string | null }>(
     `select * from public.albums where id = $1`,
     [copy.album_id],
   );
   const album = albums[0];
   if (!album) return;
-  const results = await getCatalogAdapter().search(`${album.artist_credit ?? ""} ${album.title}`);
-  const best = results[0];
+  const results = await getCatalogAdapter().search(album.title);
+  const best = albumReference(album, results);
   if (best) {
     await serviceRpc("worker_apply_enrichment", {
       p_copy_id: copy.id,
@@ -112,7 +113,7 @@ async function enrich(job: ClaimedJob) {
       p_barcode_raw: best.barcode ?? "",
       p_catalog_number: best.catalogNumber ?? "",
       p_tracks: best.tracks,
-      p_artwork_ref: "",
+      p_artwork_ref: best.artworkRef ?? "",
     });
   }
   await serviceRpc("worker_finish_job", {

@@ -56,7 +56,7 @@ export function ManualAddForm({ householdId }: { householdId: string }) {
         },
       );
       const albumId = result.albumId ?? result.copy?.album_id;
-      router.push(albumId ? `/h/${householdId}/albums/${albumId}` : `/h/${householdId}`);
+      router.push(albumId ? `/h/${householdId}/albums/${albumId}?added=1` : `/h/${householdId}`);
     } catch (err) {
       if (err instanceof ApiError && err.code === "duplicate") {
         const details = err.details as { copyIds?: string[]; albumId?: string };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createConfirmedUser } from "../../src/server/accounts";
-import { queryAsUser, rpcAsUser } from "../../src/server/db";
+import { queryAsUser, rpcAsService, rpcAsUser } from "../../src/server/db";
 
 describe("household isolation", () => {
   it("lets a member add and search a record, and hides it from an outsider", async () => {
@@ -47,6 +47,29 @@ describe("household isolation", () => {
     ]);
     expect(hidden).toHaveLength(0);
 
+    const [album] = await queryAsUser<{ id: string; version: number }>(
+      ownerId, "select id, version from public.albums where household_id = $1", [household.id],
+    );
+    const group = crypto.randomUUID();
+    const cover = (user: string, version = album!.version) =>
+      rpcAsUser<boolean>(user, "fill_album_cover", {
+        p_household_id: household.id, p_album_id: album!.id, p_version: version, p_group_id: group,
+      });
+    await expect(cover(outsiderId)).rejects.toBeTruthy();
+    const email = `member-${stamp}@example.com`;
+    const member = await createConfirmedUser(email, "password12", "Member");
+    const invite = await rpcAsUser<{ token: string }>(ownerId, "issue_invite", {
+      p_household_id: household.id, p_email: email,
+    });
+    await rpcAsUser(member, "accept_invite", { p_token: invite.token });
+    expect(await cover(ownerId, album!.version + 1)).toBe(false);
+    expect(await cover(member)).toBe(true);
+    expect(await cover(ownerId, album!.version + 1)).toBe(false);
+    const [saved] = await queryAsUser(ownerId, "select artwork_ref from public.albums where id = $1", [album!.id]);
+    expect(saved).toEqual({ artwork_ref: `https://coverartarchive.org/release-group/${group}/front-500` });
+    await rpcAsUser(ownerId, "remove_member", { p_household_id: household.id, p_user_id: member });
+    await expect(cover(member)).rejects.toBeTruthy();
+
     await expect(
       rpcAsUser(outsiderId, "search_library", {
         p_household_id: household.id,
@@ -83,9 +106,29 @@ describe("household isolation", () => {
     };
     await rpcAsUser(ownerId, "add_copy", payload);
     await rpcAsUser(ownerId, "add_copy", payload);
-    const copies = await queryAsUser(ownerId, `select id from public.copies where household_id = $1`, [
+    const copies = await queryAsUser(ownerId, `select id, album_id, confirmed_release_id from public.copies where household_id = $1`, [
       household.id,
     ]);
     expect(copies).toHaveLength(1);
+
+    const copy = copies[0]!;
+    const release = {
+      p_provider_release_id: crypto.randomUUID(), p_release_year: 1987,
+      p_barcode_raw: "", p_catalog_number: "", p_tracks: payload.p_tracks, p_artwork_ref: "",
+    };
+    const attach = (art: string) => rpcAsUser<{ id: string }>(ownerId, "attach_catalog_release", {
+      p_household_id: household.id, p_album_id: copy.album_id, ...release, p_artwork_ref: art,
+    });
+    const first = await attach("");
+    const artwork = `https://coverartarchive.org/release-group/${crypto.randomUUID()}/front-500`;
+    expect(await rpcAsService("worker_apply_enrichment", {
+      p_copy_id: copy.id, ...release, p_artwork_ref: artwork,
+    })).toBe(first.id);
+    expect((await attach("different")).id).toBe(first.id);
+    expect(await queryAsUser(ownerId, `
+      select a.artwork_ref, c.confirmed_release_id,
+        (select count(*)::int from public.tracks where release_id = $2) as tracks
+      from public.albums a join public.copies c on c.album_id = a.id where c.id = $1`,
+      [copy.id, first.id])).toEqual([{ artwork_ref: artwork, confirmed_release_id: copy.confirmed_release_id, tracks: 1 }]);
   });
 });

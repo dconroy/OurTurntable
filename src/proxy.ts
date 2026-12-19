@@ -7,7 +7,8 @@ export async function proxy(request: NextRequest) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
     `style-src 'self' 'unsafe-inline'`,
-    "img-src 'self' blob: data: https://coverartarchive.org https://*.archive.org",
+    // Cover Art Archive redirects through the apex before selecting a mirror.
+    "img-src 'self' blob: data: https://coverartarchive.org https://archive.org https://*.archive.org",
     "font-src 'self'",
     "connect-src 'self'",
     "media-src 'self' blob:",

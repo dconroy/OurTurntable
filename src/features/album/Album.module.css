@@ -1,0 +1,114 @@
+.album {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  padding-block: 1rem;
+}
+
+.feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.8rem, 5cqi, 4.5rem);
+}
+
+.cover {
+  width: min(100%, 25rem);
+  justify-self: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-cover);
+  box-shadow: var(--shadow);
+}
+
+.artist {
+  color: var(--rust);
+  font-size: clamp(1.1rem, 2.4cqi, 1.45rem);
+  font-weight: 550;
+}
+
+.album h1 {
+  margin-block: 0.45rem 0.65rem;
+  font-weight: 500;
+  font-size: clamp(2.5rem, 5.8cqi, 4.5rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.copies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+.copies button {
+  min-height: var(--touch);
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--divider);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.copies button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.tracklist,
+.details {
+  border-top: 1px solid var(--divider);
+  margin-top: 1.65rem;
+  padding-top: 1.4rem;
+}
+.side {
+  color: var(--rust);
+  font-size: 0.75rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin-bottom: 0.45rem;
+}
+.tracklist li {
+  display: grid;
+  grid-template-columns: minmax(2rem, 10%) 1fr auto;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.7rem 0.25rem;
+  border-bottom: 1px solid var(--divider);
+  font-size: 1rem;
+}
+.tracklist li > span {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.match {
+  background: var(--surface);
+  border-inline-start: 3px solid var(--rust);
+}
+.match mark {
+  background: transparent;
+  color: var(--rust);
+  font-weight: 650;
+}
+.details {
+  margin-block: 2.5rem 1rem;
+}
+.fields {
+  display: grid;
+  gap: 0.8rem;
+  align-items: end;
+}
+.fields label {
+  min-width: 0;
+}
+@container (min-width: 43rem) {
+  .feature {
+    grid-template-columns: 42% minmax(0, 1fr);
+  }
+  .cover {
+    width: 100%;
+  }
+  .fields {
+    grid-template-columns: 1fr 1.5fr auto;
+  }
+}

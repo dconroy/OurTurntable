@@ -3,6 +3,7 @@ import type { CatalogAdapter, CatalogRelease } from "./types";
 const FIXTURES: CatalogRelease[] = [
   {
     provider: "fake",
+    artworkRef: null,
     releaseGroupId: "11111111-1111-4111-8111-111111111111",
     releaseId: "11111111-1111-4111-8111-111111111112",
     title: "Night Ferry",
@@ -20,6 +21,7 @@ const FIXTURES: CatalogRelease[] = [
   },
   {
     provider: "fake",
+    artworkRef: null,
     releaseGroupId: "11111111-1111-4111-8111-111111111111",
     releaseId: "11111111-1111-4111-8111-111111111113",
     title: "Night Ferry",

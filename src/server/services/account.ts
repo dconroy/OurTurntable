@@ -13,14 +13,17 @@ export async function getMe(auth: AuthContext) {
     household_id: string;
     role: string;
     joined_at: string;
-    households: { id: string; name: string } | null;
+    households: { id: string; name: string; albumCount: number } | null;
   }>(
     auth.userId,
     `select m.household_id, m.role, m.joined_at,
-            json_build_object('id', h.id, 'name', h.name) as households
+            json_build_object('id', h.id, 'name', h.name, 'albumCount', (
+              select count(distinct c.album_id) from public.copies c
+              where c.household_id = h.id and c.archived_at is null
+            )) as households
      from public.memberships m
      join public.households h on h.id = m.household_id
-     where m.user_id = $1`,
+     where m.user_id = $1 order by m.joined_at, m.household_id`,
     [auth.userId],
   );
   const prefs = await queryAsUser<{ last_household_id: string | null }>(

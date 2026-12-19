@@ -1,15 +1,7 @@
-import { normalizeText } from "@/core/normalize";
+"use client";
 
-const TONES = [
-  ["#E7D3C4", "#1C1B19"],
-  ["#D9C7B0", "#1C1B19"],
-  ["#CDBBA6", "#1C1B19"],
-  ["#E4D8C8", "#1C1B19"],
-  ["#D2C2AE", "#1C1B19"],
-  ["#EADFD0", "#1C1B19"],
-  ["#C9B8A4", "#1C1B19"],
-  ["#DDD0C0", "#1C1B19"],
-] as const;
+import { useState } from "react";
+import { normalizeText } from "@/core/normalize";
 
 function hash(value: string): number {
   let h = 2166136261;
@@ -29,28 +21,55 @@ export function Sleeve({
   artist: string;
   artworkUrl?: string | null;
 }) {
-  if (artworkUrl) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={artworkUrl}
-        alt=""
-        className="aspect-square w-full rounded-[2px] object-cover bg-surface"
-      />
-    );
-  }
+  const [failed, setFailed] = useState<string | null>(null);
   const key = `${normalizeText(artist)}|${normalizeText(title)}`;
   const n = hash(key);
-  const tone = TONES[n % TONES.length]!;
-  const layout = n % 3;
+  const layout = (n >>> 8) % 3;
   return (
-    <div
-      aria-hidden="true"
-      className="aspect-square w-full rounded-[2px] p-3 flex flex-col justify-between"
-      style={{ background: tone[0], color: tone[1] }}
-    >
-      <p className={`font-display leading-tight ${layout === 0 ? "text-lg" : "text-base"}`}>{title}</p>
-      <p className="text-sm opacity-80">{artist}</p>
+    <div aria-hidden="true" className="record-jacket">
+      {artworkUrl && failed !== artworkUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={artworkUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className="size-full object-cover"
+          onError={() => setFailed(artworkUrl)}
+        />
+      ) : (
+        <div className="jacket-print" data-tone={n % 6}>
+          <p className="line-clamp-1 text-[6cqw] font-semibold uppercase tracking-wider">
+            {artist}
+          </p>
+          <p className="mt-[4cqw] line-clamp-3 font-display text-[12cqw] leading-[0.98] tracking-tight">
+            {title}
+          </p>
+          <svg
+            className="absolute inset-x-0 bottom-0 w-full"
+            viewBox="0 0 100 43"
+            fill="none"
+          >
+            {Array.from({ length: 13 }, (_, i) => (
+              <circle
+                key={i}
+                cx={layout === 0 ? 25 : 75}
+                cy="50"
+                r={10 + 3 * i}
+                stroke="currentColor"
+                strokeWidth={layout === 1 ? 2 : 1}
+              />
+            ))}
+            <circle
+              cx={layout === 0 ? 80 : 20}
+              cy="24"
+              r={layout === 2 ? 17 : 11}
+              fill="currentColor"
+            />
+          </svg>
+        </div>
+      )}
     </div>
   );
 }

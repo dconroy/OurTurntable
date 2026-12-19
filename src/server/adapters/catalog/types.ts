@@ -1,6 +1,7 @@
 export type CatalogRelease = {
   provider: "fake" | "musicbrainz";
-  releaseGroupId: string;
+  releaseGroupId: string | null;
+  artworkRef: string | null;
   releaseId: string;
   title: string;
   artist: string;

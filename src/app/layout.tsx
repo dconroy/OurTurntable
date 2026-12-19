@@ -1,13 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Newsreader } from "next/font/google";
 import { Providers } from "@/client/providers";
 import "./globals.css";
-
-const newsreader = Newsreader({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-newsreader",
-  display: "swap",
-});
 
 export const dynamic = "force-dynamic";
 
@@ -22,13 +15,16 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#F8F5EF",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f7f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0d0e" },
+  ],
   interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="system" className={newsreader.variable}>
+    <html lang="en" data-theme="system">
       <body className="min-h-dvh bg-bg text-ink antialiased">
         <Providers>{children}</Providers>
       </body>

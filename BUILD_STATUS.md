@@ -5,7 +5,8 @@ The app now uses Vercel for hosting, Neon-compatible Postgres, application sessi
 ## Artwork and redesign — 19 Dec 2026
 - Production Neon migrations `202612190002_album_cover.sql` and `202612190003_catalog_cover.sql` applied on 19 Dec. The redesigned build includes the `archive.org` image redirect policy required for real covers.
 - Local integration checks confirm catalog UUID handling and later artwork enrichment for an existing release without duplicate tracks or changing the copy’s confirmed release.
-- Verified and attached 41 release-group cover links to the 56-album demo household. No pressings or copies changed. Fifteen ambiguous, unmatched or unavailable results remain without art. The second identically named household is empty.
+- Verified and attached 41 release-group cover links to the 56-album demo household. No pressings or copies changed. Fifteen ambiguous, unmatched or unavailable results remain without art. Removed the empty duplicate in production and confirmed the selected household retains 56 albums and 56 copies.
+- Follow-up record-shop styling and household cover previews are local only. Build, lint, typecheck, 29 unit tests, SQL checks, four integration tests and nine browser tests passed, including selecting an existing household at 320px. Physical devices remain untested.
 - Local Chromium preview using a read-only snapshot of the first 50 demo albums loaded 35 actual images. Artwork failures show generated sleeves. No physical-device testing. Manual lookup is best effort; a failed lookup leaves the saved album usable.
 
 ## Automated (19 Dec, redesign)

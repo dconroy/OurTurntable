@@ -78,6 +78,12 @@ test("signed-in member can create a household, add a record and find a song", as
     () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
   );
   expect(overflow).toBe(true);
+  await page.goto("/households");
+  const shelf = page.getByRole("button", { name: /E2E shelf.*1 album/i });
+  await expect(shelf).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await shelf.click();
+  await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
 });
 
 test("sign-in and library routes do not overflow", async ({ page }) => {

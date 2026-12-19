@@ -1,5 +1,8 @@
 # Decisions
 
+## Record-shop visual identity
+The owner requested a more distinctive music-first interface. Neutral black and white surfaces, a lime record label, tight sans-serif headlines and overlapping covers replace the PRD’s warm rust and serif direction. Household previews use up to three active album covers, never private scans.
+
 ## Hosted stack is Vercel and Neon
 The app no longer uses Supabase. Vercel hosts the Next.js app. Neon hosts Postgres. Accounts, sessions, and email tokens live in the application database. Private scan images use local files in development and a private Vercel Blob store in production. Background jobs run after the request and through a secret-protected cron route. This replaces the PRD's Supabase Auth, Storage, hosted Postgres, and Render worker recommendation because the operator wants Vercel and Neon.
 

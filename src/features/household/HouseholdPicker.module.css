@@ -1,0 +1,86 @@
+.grooves {
+  width: clamp(3rem, 10vw, 7rem);
+  height: 1.25rem;
+  transform: skewX(-20deg);
+  overflow: hidden;
+  color: var(--rust);
+}
+.grooves::after { content: "||||||||||||||||||||||||||||"; font: 700 1.1rem/.95 monospace; letter-spacing: -.25em; }
+
+.heading, .name {
+  font-family: var(--font-display);
+  font-weight: 750;
+  letter-spacing: -.055em;
+  line-height: 1;
+  text-wrap: balance;
+}
+.heading {
+  margin-block: clamp(3rem, 9vw, 6rem) 2rem;
+  font-size: clamp(2.65rem, 8vw, 5.5rem);
+}
+.name {
+  display: block;
+  font-size: clamp(1.6rem, 4vw, 3rem);
+  overflow-wrap: anywhere;
+}
+.shelf {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2rem 1rem;
+  padding-block: 2rem;
+  border-top: 1px solid var(--divider);
+  text-align: left;
+}
+li:last-child > .shelf { border-bottom: 1px solid var(--divider); }
+.stack {
+  position: relative;
+  grid-column: 1 / -1;
+  width: min(100%, 23rem);
+  aspect-ratio: 1.85;
+  justify-self: center;
+}
+.stack > * {
+  position: absolute;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.stack svg { right: 0; }
+.stack:not(:has(img:not([hidden]))) svg { right: 23%; }
+.stack img {
+  box-shadow: -2px 4px 12px rgb(0 0 0 / 35%);
+  transition: transform .22s ease;
+}
+.stack img:nth-of-type(1) { z-index: 3; left: 2%; transform: rotate(-6deg); }
+.stack img:nth-of-type(2) { z-index: 2; left: 18%; }
+.stack img:nth-of-type(3) { z-index: 1; left: 33%; transform: rotate(6deg); }
+.shelf:is(:hover,:focus-visible) img:first-of-type { transform: translateY(-5%) rotate(-9deg); }
+.open {
+  display: grid;
+  place-items: center;
+  width: clamp(2.75rem, 6vw, 4rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--signal);
+  color: var(--vinyl);
+}
+.shelf:is(:hover,:focus-visible) .open { background: var(--ink); color: var(--bg); }
+.create {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: var(--touch);
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.create::-webkit-details-marker { display: none; }
+.create::before { content: "+"; font: 1.5rem monospace; color: var(--rust); }
+details[open] > .create::before { content: "−"; }
+@media (min-width: 42rem) {
+  .shelf { grid-template-columns: 38% 1fr auto; gap: 5%; padding-block: 3rem; }
+  .stack { grid-column: auto; }
+}

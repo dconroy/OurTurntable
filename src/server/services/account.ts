@@ -13,13 +13,19 @@ export async function getMe(auth: AuthContext) {
     household_id: string;
     role: string;
     joined_at: string;
-    households: { id: string; name: string; albumCount: number } | null;
+    households: { id: string; name: string; albumCount: number; covers: string[] } | null;
   }>(
     auth.userId,
     `select m.household_id, m.role, m.joined_at,
             json_build_object('id', h.id, 'name', h.name, 'albumCount', (
               select count(distinct c.album_id) from public.copies c
               where c.household_id = h.id and c.archived_at is null
+            ), 'covers', array(
+              select a.artwork_ref from public.albums a
+              where a.household_id = h.id and a.artwork_ref is not null
+                and exists (select 1 from public.copies c where c.household_id = h.id
+                  and c.album_id = a.id and c.archived_at is null)
+              order by a.created_at desc, a.id limit 3
             )) as households
      from public.memberships m
      join public.households h on h.id = m.household_id

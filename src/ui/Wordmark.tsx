@@ -7,13 +7,12 @@ export function Wordmark({ compact = false }: { compact?: boolean }) {
         height={compact ? 22 : 28}
         viewBox="0 0 32 32"
       >
-        <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" strokeWidth="1.2" />
-        <circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" strokeWidth="1" />
-        <circle cx="16" cy="16" r="6.2" fill="none" stroke="currentColor" strokeWidth="0.9" />
-        <circle cx="16" cy="16" r="4" fill="var(--rust)" />
-        <circle cx="16" cy="16" r="1" fill="var(--bg)" />
+        <circle cx="16" cy="16" r="15" fill="var(--vinyl)" stroke="currentColor" />
+        <path d="M4 16a12 12 0 0 1 12-12M28 16a12 12 0 0 1-12 12M7 16a9 9 0 0 1 9-9" fill="none" stroke="var(--paper)" />
+        <circle cx="16" cy="16" r="6" fill="var(--signal)" />
+        <circle cx="16" cy="16" r="1.5" fill="var(--vinyl)" />
       </svg>
-      <span className={`font-display tracking-tight ${compact ? "text-xl" : "text-2xl"}`}>
+      <span className={`font-display font-black tracking-[-0.055em] ${compact ? "text-xl" : "text-2xl"}`}>
         Our Turntable
       </span>
     </span>

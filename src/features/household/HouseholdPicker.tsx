@@ -6,6 +6,7 @@ import { Wordmark } from "@/ui/Wordmark";
 import { Button } from "@/ui/Button";
 import { Field } from "@/ui/Field";
 import { api } from "@/client/api";
+import styles from "./HouseholdPicker.module.css";
 
 type Me = {
   displayName: string | null;
@@ -13,7 +14,7 @@ type Me = {
   memberships: Array<{
     household_id: string;
     role: string;
-    households: { id: string; name: string; albumCount: number } | null;
+    households: { id: string; name: string; albumCount: number; covers: string[] } | null;
   }>;
   pendingInvites: Array<{ invitation_id: string; household_name: string }>;
 };
@@ -31,9 +32,12 @@ export function HouseholdPicker({ me }: { me: Me }) {
   }, []);
 
   return (
-    <main className="mx-auto w-full max-w-lg px-4 py-10">
-      <Wordmark />
-      <h1 className="mt-8 font-display text-3xl">Your households</h1>
+    <main className="mx-auto w-full max-w-5xl px-5 pb-16 md:px-10">
+      <header className="flex items-center justify-between border-b border-divider py-5">
+        <Wordmark />
+        <span className={styles.grooves} aria-hidden="true" />
+      </header>
+      <h1 className={styles.heading}>Your households</h1>
       {inviteReady ? (
         <Button
           className="mt-6 w-full"
@@ -59,11 +63,11 @@ export function HouseholdPicker({ me }: { me: Me }) {
         </section>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
-      <ul className="mt-6 space-y-2">
+      <ul className="mt-6">
         {me.memberships.map((m) => (
           <li key={m.household_id}>
             <button
-              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border border-divider bg-surface p-5 text-left hover:border-rust"
+              className={styles.shelf}
               onClick={async () => {
                 try {
                   await api(`/api/v1/households/${m.household_id}`, { method: "POST" });
@@ -73,18 +77,33 @@ export function HouseholdPicker({ me }: { me: Me }) {
                 }
               }}
             >
+              <span className={styles.stack} aria-hidden="true">
+                <svg viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="49" fill="var(--vinyl)" stroke="var(--divider)" />
+                  {[26, 31, 36, 41, 46].map(r => <circle key={r} cx="50" cy="50" r={r} fill="none" stroke="var(--paper)" opacity=".18" />)}
+                  <circle cx="50" cy="50" r="18" fill="var(--signal)" />
+                  <circle cx="50" cy="50" r="3" fill="var(--vinyl)" />
+                </svg>
+                {m.households?.covers.map((src, i) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={`${src}-${i}`} src={src} alt="" referrerPolicy="no-referrer"
+                    onError={event => { event.currentTarget.hidden = true; }} />
+                ))}
+              </span>
               <span className="min-w-0">
-                <span className="block font-display text-2xl wrap-anywhere">
+                <span className={styles.name}>
                   {m.households?.name ?? "Household"}
                 </span>
-                <span className="text-sm text-muted">
+                <span className="mt-2 block font-mono text-xs uppercase tracking-widest text-muted">
                   {m.households &&
                     `${m.households.albumCount} ${m.households.albumCount === 1 ? "album" : "albums"} · `}
                   {m.role}
                 </span>
               </span>
-              <span aria-hidden="true" className="text-2xl text-rust">
-                →
+              <span aria-hidden="true" className={styles.open}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M3 12h17m-8-8 8 8-8 8" />
+                </svg>
               </span>
             </button>
           </li>
@@ -92,15 +111,15 @@ export function HouseholdPicker({ me }: { me: Me }) {
       </ul>
       <details
         open={!me.memberships.length}
-        className="mt-8 border-t border-divider pt-4"
+        className="pt-4"
       >
-        <summary className="min-h-11 cursor-pointer py-2 text-rust">
+        <summary className={styles.create}>
           {me.memberships.length
             ? "Create another household"
             : "Create your first household"}
         </summary>
         <form
-          className="mt-4 space-y-4"
+          className="mt-4 max-w-md space-y-4"
           onSubmit={async (event) => {
             event.preventDefault();
             setPending(true);

@@ -1,0 +1,58 @@
+{
+  "name": "ourturntable",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.30.1",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --project unit",
+    "test:int": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "db:start": "tsx scripts/assert-local-db.ts && supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "tsx scripts/assert-local-db.ts && supabase db reset",
+    "db:test": "tsx scripts/assert-local-db.ts && supabase test db",
+    "db:types": "tsx scripts/assert-local-db.ts && supabase gen types typescript --local --schema public > src/types/database.ts",
+    "fixtures:load": "tsx scripts/load-fixtures.ts",
+    "worker": "tsx worker/main.ts",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "@base-ui/react": "1.10.0",
+    "@hookform/resolvers": "7.0.22",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.1",
+    "@tanstack/react-query": "5.108.9",
+    "barcode-detector": "3.2.6",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.94.0",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@tailwindcss/turbopack": "4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "dotenv": "^18.0.10",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3",
+    "prettier": "3.10.3",
+    "supabase": "3.7.0",
+    "tailwindcss": "4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

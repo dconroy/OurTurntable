@@ -1,0 +1,32 @@
+# Blueprint only. Do not deploy unless explicitly asked.
+services:
+  - type: web
+    name: ourturntable-web
+    runtime: node
+    plan: starter
+    healthCheckPath: /api/health
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm start
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PAID_CALLS_ENABLED
+        value: "false"
+      - key: CATALOG_ADAPTER
+        value: musicbrainz
+      - key: VISION_ADAPTER
+        value: disabled
+      - fromGroup: ourturntable
+
+  - type: worker
+    name: ourturntable-worker
+    runtime: node
+    plan: starter
+    buildCommand: corepack enable && pnpm install --frozen-lockfile
+    startCommand: pnpm worker
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PAID_CALLS_ENABLED
+        value: "false"
+      - fromGroup: ourturntable

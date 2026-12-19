@@ -1,0 +1,1 @@
+-- Intentionally empty. Fictional fixtures are loaded only by `pnpm fixtures:load`.
